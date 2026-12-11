@@ -43,7 +43,14 @@ export async function GET(req: NextRequest) {
 
   const signals = ((data ?? []) as SignalRow[]).map((row) => maskSignal(row, viewer.hasPremium))
   return NextResponse.json(
-    { signals, viewer: { authenticated: viewer.userId !== null, premium: viewer.hasPremium } },
+    {
+      signals,
+      viewer: {
+        authenticated: viewer.userId !== null,
+        premium: viewer.hasPremium,
+        isAdmin: viewer.isAdmin,
+      },
+    },
     { headers: { 'Cache-Control': 'private, no-store', Vary: 'Authorization' } },
   )
 }

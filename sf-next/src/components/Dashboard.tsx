@@ -20,6 +20,7 @@ export default function Dashboard() {
   const [session, setSession] = useState<Session | null>(null)
   const [signals, setSignals] = useState<PublicSignal[]>([])
   const [premium, setPremium] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [settings, setSettings] = useState<Settings | null>(null)
   const [filter, setFilter] = useState<Filter>('ALL')
   const [showAuth, setShowAuth] = useState(false)
@@ -47,9 +48,13 @@ export default function Dashboard() {
         }
         throw new Error(`HTTP ${res.status}`)
       }
-      const json = (await res.json()) as { signals: PublicSignal[]; viewer: { premium: boolean } }
+      const json = (await res.json()) as {
+        signals: PublicSignal[]
+        viewer: { authenticated: boolean; premium: boolean; isAdmin: boolean }
+      }
       setSignals(json.signals)
       setPremium(json.viewer.premium)
+      setIsAdmin(json.viewer.isAdmin)
       setError(null)
     } catch {
       setError('Unable to load signals right now. Retrying on the next update.')
@@ -145,12 +150,23 @@ export default function Dashboard() {
             </a>
           )}
           {session && supabase ? (
-            <button
-              onClick={() => void supabase.auth.signOut()}
-              className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold hover:border-gold"
-            >
-              Sign out ({premium ? 'VIP' : 'FREE'})
-            </button>
+            <div className="flex items-center gap-2">
+              {session.user.email && (
+                <span className="hidden max-w-[180px] truncate text-xs text-slate-400 sm:inline" title={session.user.email}>
+                  {session.user.email}
+                </span>
+              )}
+              <button
+                onClick={() => {
+                  setPremium(false)
+                  setIsAdmin(false)
+                  void supabase.auth.signOut()
+                }}
+                className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold hover:border-gold"
+              >
+                Sign out ({isAdmin ? 'ADMIN' : premium ? 'VIP' : 'FREE'})
+              </button>
+            </div>
           ) : (
             <button
               onClick={() => supabase && setShowAuth(true)}
